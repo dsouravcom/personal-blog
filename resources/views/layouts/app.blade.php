@@ -12,8 +12,8 @@
     <link rel="canonical" href="@yield('canonical', url()->current())">
 
     {{-- Theme --}}
-    <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f6f3ea" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#191a16" media="(prefers-color-scheme: dark)">
     <meta name="color-scheme" content="light dark">
 
     {{-- Icons + feed --}}
@@ -26,11 +26,7 @@
     <meta name="twitter:site" content="{{ config('site.socials.twitter_handle') }}">
     <meta name="twitter:creator" content="{{ config('site.socials.twitter_handle') }}">
 
-    {{-- Fonts --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
-
+    <link rel="preload" href="{{ Vite::asset('resources/fonts/barlow-condensed.woff2') }}" as="font" type="font/woff2" crossorigin>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     {{-- No-flash theme boot + scroll-reveal opt-in (before first paint) --}}
@@ -40,9 +36,6 @@
                 var t = localStorage.theme;
                 if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) {
                     document.documentElement.classList.add('dark');
-                }
-                if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                    document.documentElement.classList.add('js-reveal');
                 }
             } catch (e) {}
         })();
@@ -88,158 +81,77 @@
 
     @stack('head')
 </head>
-<body class="min-h-screen flex flex-col bg-paper text-ink antialiased font-sans selection:bg-accent">
+<body class="journal min-h-screen flex flex-col bg-paper text-ink antialiased font-sans selection:bg-accent">
 
     {{-- Skip link --}}
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-paper focus:text-sm">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-paper focus:text-sm">
         Skip to content
     </a>
 
     {{-- Reading progress (opt-in per page) --}}
     @if($progress ?? false)
-        <div id="reading-progress" class="fixed top-0 left-0 z-[60] h-0.5 w-0 bg-accent" style="transition: width 120ms linear;"></div>
+        <div id="reading-progress" class="fixed top-0 left-0 z-60 h-0.5 w-0 bg-accent" style="transition: width 120ms linear;"></div>
     @endif
 
-    {{-- Ambient background --}}
-    <div class="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <div class="grain absolute inset-0 opacity-[0.025] dark:opacity-[0.04] mix-blend-multiply dark:mix-blend-screen"></div>
-        <div class="absolute -top-40 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-accent-soft blur-[120px] opacity-60"></div>
-    </div>
-
-    {{-- ─── Header ─────────────────────────────────────────────────────────── --}}
-    <header id="site-header"
-            class="sticky top-0 z-50 border-b border-transparent transition-colors duration-300"
-            data-header>
-        <div class="absolute inset-0 -z-10 bg-paper/70 backdrop-blur-xl opacity-0 transition-opacity duration-300" data-header-bg></div>
-        <div class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-
-            {{-- Brand --}}
-            <a href="{{ route('blog.index') }}" class="group flex items-center gap-2.5 focus:outline-none">
-                <img src="{{ asset('favicon.ico') }}" alt="{{ config('site.name') }}"
-                     class="h-9 w-9 rounded-xl border border-line bg-surface object-cover p-1 transition-transform duration-300 group-hover:-rotate-6">
-                <span class="flex flex-col leading-none">
-                    <span class="text-[0.95rem] font-semibold tracking-tight text-ink">{{ config('site.author.name') }}</span>
-                    <span class="mt-0.5 font-mono text-[0.62rem] uppercase tracking-[0.18em] text-faint">Engineer · Writer</span>
-                </span>
+    <header class="journal-nav sticky top-0 z-50">
+        <div class="journal-shell nav-inner">
+            <a class="wordmark" href="{{ route('blog.index') }}" aria-label="Sourav.dev journal home">
+                <img class="brand-mark" src="{{ asset('favicon.ico') }}" alt="" width="30" height="30">
+                <span>sourav<span class="text-accent">.dev</span></span>
+                <span class="brand-section">Journal</span>
             </a>
-
-            {{-- Desktop nav --}}
-            @php $onWriting = request()->routeIs('blog.index', 'blog.show', 'blog.tag', 'blog.search'); @endphp
-            <nav class="hidden items-center gap-1 md:flex" aria-label="Primary">
-                <a href="{{ route('blog.index') }}" @if($onWriting) aria-current="page" @endif
-                   @class([
-                       'rounded-lg px-3 py-2 text-sm transition-colors',
-                       'bg-surface-2 text-ink' => $onWriting,
-                       'text-muted hover:bg-surface-2 hover:text-ink' => ! $onWriting,
-                   ])>Writing</a>
-                <a href="{{ config('site.socials.portfolio') }}" class="rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-ink">About</a>
-                @auth
-                    <a href="{{ route('admin.posts.index') }}" class="rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-ink">Dashboard</a>
-                @endauth
+            <nav class="nav-links" aria-label="Primary">
+                <a href="{{ route('blog.index') }}#writing">Writing</a>
+                <a href="{{ config('site.author.url') }}">Portfolio ↗</a>
+                @auth <a href="{{ route('admin.posts.index') }}">Dashboard</a> @endauth
             </nav>
-
-            {{-- Actions --}}
-            <div class="flex items-center gap-1">
-                <button type="button" data-command-open
-                        class="pressable group hidden items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-muted hover:text-ink sm:flex"
-                        aria-label="Search (Ctrl+K)">
-                    <x-icon name="search" class="w-3.5 h-3.5" />
-                    <span>Search</span>
-                    <kbd class="ml-1 rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[0.6rem] text-faint">⌘K</kbd>
+            <div class="nav-actions">
+                <a href="{{ route('blog.search') }}" data-command-open class="nav-icon" aria-label="Search writing"><x-icon name="search" /></a>
+                <button type="button" data-theme-toggle class="nav-icon" aria-label="Switch color theme">
+                    <x-icon name="sun" class="hidden dark:block" /><x-icon name="moon" class="dark:hidden" />
                 </button>
-
-                <button type="button" data-command-open
-                        class="pressable grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:hidden"
-                        aria-label="Search">
-                    <x-icon name="search" class="w-4 h-4" />
-                </button>
-
-                <a href="{{ url('/feed') }}" class="pressable hidden h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:grid" aria-label="RSS feed">
-                    <x-icon name="rss" class="w-4 h-4" />
-                </a>
-
-                <a href="{{ config('site.socials.github') }}" target="_blank" rel="noopener" class="pressable hidden h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:grid" aria-label="GitHub">
-                    <x-icon name="github" class="w-4 h-4" />
-                </a>
-
-                {{-- Theme toggle --}}
-                <button type="button" data-theme-toggle
-                        class="pressable grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink"
-                        aria-label="Toggle theme">
-                    <x-icon name="sun" class="hidden w-4 h-4 dark:block" />
-                    <x-icon name="moon" class="block w-4 h-4 dark:hidden" />
-                </button>
-
-                {{-- Mobile menu --}}
-                <button type="button" data-menu-toggle
-                        class="pressable grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink md:hidden"
-                        aria-label="Menu" aria-expanded="false">
-                    <x-icon name="menu" class="w-5 h-5" />
-                </button>
+                <a class="nav-subscribe" href="{{ route('blog.index') }}#subscribe">Subscribe <x-icon name="arrow-right" class="w-4" /></a>
+                <button type="button" class="nav-icon mobile-toggle" data-menu-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Navigation menu"><x-icon name="menu" /></button>
             </div>
         </div>
-
-        {{-- Mobile menu panel --}}
-        <div data-menu-panel class="hidden border-t border-line bg-paper/95 backdrop-blur-xl md:hidden">
-            <nav class="mx-auto flex max-w-5xl flex-col gap-1 px-4 py-4 text-sm" aria-label="Mobile">
-                <a href="{{ route('blog.index') }}" class="rounded-lg px-3 py-2.5 text-ink hover:bg-surface-2">Writing</a>
-                <a href="{{ config('site.socials.portfolio') }}" class="rounded-lg px-3 py-2.5 text-ink hover:bg-surface-2">About</a>
-                <a href="{{ url('/feed') }}" class="rounded-lg px-3 py-2.5 text-ink hover:bg-surface-2">RSS feed</a>
-                <a href="{{ config('site.socials.github') }}" target="_blank" rel="noopener" class="rounded-lg px-3 py-2.5 text-ink hover:bg-surface-2">GitHub</a>
-                @auth
-                    <a href="{{ route('admin.posts.index') }}" class="rounded-lg px-3 py-2.5 text-ink hover:bg-surface-2">Dashboard</a>
-                @endauth
-            </nav>
-        </div>
+        <nav id="mobile-nav" data-menu-panel class="hidden border-t border-line px-5 py-3 md:hidden" aria-label="Mobile">
+            <a href="{{ route('blog.index') }}#writing">Writing</a>
+            <a href="{{ route('blog.index') }}#subscribe">Subscribe</a>
+            <a href="{{ config('site.author.url') }}">Portfolio ↗</a>
+            <a href="{{ route('blog.feed') }}">RSS feed</a>
+            @auth <a href="{{ route('admin.posts.index') }}">Dashboard</a> @endauth
+        </nav>
     </header>
 
-    {{-- ─── Main ───────────────────────────────────────────────────────────── --}}
-    <main id="main" class="w-full grow {{ $maxWidth ?? 'max-w-5xl' }} mx-auto px-4 sm:px-6 {{ $py ?? 'py-12 sm:py-16' }}">
+    <main id="main" class="journal-shell grow {{ $py ?? 'py-12 sm:py-16' }}">
         @yield('content')
     </main>
 
-    {{-- ─── Footer ─────────────────────────────────────────────────────────── --}}
-    <footer class="mt-auto border-t border-line">
-        <div class="mx-auto max-w-5xl px-4 sm:px-6 py-12">
-            <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="lg:col-span-2 max-w-sm">
-                    <div class="flex items-center gap-2.5">
-                        <img src="{{ asset('favicon.ico') }}" alt="{{ config('site.name') }}"
-                             class="h-8 w-8 rounded-lg border border-line bg-surface object-cover p-1">
-                        <span class="font-semibold tracking-tight text-ink">{{ config('site.author.name') }}</span>
-                    </div>
-                    <p class="mt-4 text-sm leading-relaxed text-muted">{{ config('site.tagline') }}</p>
-                </div>
-
+    <footer class="journal-footer">
+        <div class="journal-shell">
+            <div class="footer-grid">
                 <div>
-                    <h3 class="font-mono text-[0.7rem] uppercase tracking-wider text-faint">Explore</h3>
-                    <ul class="mt-4 space-y-2.5 text-sm">
-                        <li><a href="{{ route('blog.index') }}" class="text-muted transition-colors hover:text-ink">Writing</a></li>
-                        <li><a href="{{ config('site.socials.portfolio') }}" class="text-muted transition-colors hover:text-ink">About</a></li>
-                        <li><a href="{{ url('/feed') }}" class="text-muted transition-colors hover:text-ink">RSS feed</a></li>
-                        <li><a href="{{ url('/sitemap.xml') }}" class="text-muted transition-colors hover:text-ink">Sitemap</a></li>
-                    </ul>
+                    <p class="eyebrow">Sourav Dutta’s journal</p>
+                    <a href="{{ route('blog.index') }}" class="footer-name">Field Notes<span>.</span></a>
                 </div>
-
-                <div>
-                    <h3 class="font-mono text-[0.7rem] uppercase tracking-wider text-faint">Elsewhere</h3>
-                    <ul class="mt-4 space-y-2.5 text-sm">
-                        <li><a href="{{ config('site.socials.github') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-muted transition-colors hover:text-ink"><x-icon name="github" class="w-4 h-4" /> GitHub</a></li>
-                        <li><a href="{{ config('site.socials.twitter') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-muted transition-colors hover:text-ink"><x-icon name="twitter" class="w-3.5 h-3.5" /> Twitter / X</a></li>
-                        <li><a href="{{ config('site.socials.linkedin') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-muted transition-colors hover:text-ink"><x-icon name="linkedin" class="w-4 h-4" /> LinkedIn</a></li>
-                    </ul>
-                </div>
+                <nav aria-label="Journal links"><p>Journal</p>
+                    <a href="{{ route('blog.index') }}#writing">All writing</a>
+                    <a href="{{ route('blog.feed') }}">RSS feed</a>
+                    <a href="{{ route('blog.sitemap') }}">Sitemap</a>
+                </nav>
+                <nav aria-label="Elsewhere"><p>Elsewhere</p>
+                    <a href="{{ config('site.author.url') }}">Portfolio ↗</a>
+                    <a href="{{ config('site.socials.github') }}">GitHub ↗</a>
+                    <a href="{{ config('site.socials.linkedin') }}">LinkedIn ↗</a>
+                    <a href="{{ config('site.socials.twitter') }}">Twitter / X ↗</a>
+                </nav>
             </div>
-
-            <div class="mt-12 flex flex-col items-center justify-between gap-3 border-t border-line pt-6 sm:flex-row">
-                <p class="font-mono text-xs text-faint">© {{ date('Y') }} {{ config('site.author.name') }}. All rights reserved.</p>
-                <p class="font-mono text-xs text-faint">Built with <span class="text-accent">Laravel</span> &amp; caffeine.</p>
-            </div>
+            <div class="footer-base"><span>© {{ now()->year }} Sourav Dutta</span><span>Kolkata, India</span></div>
         </div>
     </footer>
 
     {{-- ─── Command palette ────────────────────────────────────────────────── --}}
-    <div data-command-palette class="fixed inset-0 z-[80] hidden" role="dialog" aria-modal="true" aria-label="Search">
+    <div data-command-palette class="fixed inset-0 z-80 hidden" role="dialog" aria-modal="true" aria-label="Search">
         <div data-command-backdrop class="absolute inset-0 bg-paper/70 backdrop-blur-sm opacity-0 transition-opacity duration-200"></div>
         <div class="relative mx-auto mt-[12vh] w-[92%] max-w-xl">
             <div data-command-card
@@ -247,7 +159,7 @@
                  style="transform-origin: top center;">
                 <div class="flex items-center gap-3 border-b border-line px-4">
                     <x-icon name="search" class="w-4 h-4 text-faint" />
-                    <input type="text" data-command-input
+                    <input type="text" data-command-input aria-label="Search posts"
                            class="w-full bg-transparent py-4 text-sm text-ink placeholder:text-faint focus:outline-none"
                            placeholder="Search posts…" autocomplete="off" spellcheck="false">
                     <kbd class="rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[0.6rem] text-faint">ESC</kbd>

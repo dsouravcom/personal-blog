@@ -18,6 +18,8 @@ class TagController extends Controller
             ->orderByDesc('published_at')
             ->paginate(10);
 
+        abort_if($posts->currentPage() > $posts->lastPage(), 404);
+
         return view('blog.tag', compact('tag', 'posts'));
     }
 }

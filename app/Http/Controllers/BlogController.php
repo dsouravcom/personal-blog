@@ -16,6 +16,8 @@ class BlogController extends Controller
             ->with('tags')
             ->paginate(10);
 
+        abort_if($posts->currentPage() > $posts->lastPage(), 404);
+
         // Featured = newest post, only surfaced on the first page.
         $featured = $posts->currentPage() === 1 ? $posts->first() : null;
 

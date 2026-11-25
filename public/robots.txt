@@ -5,7 +5,7 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /admin/
-Disallow: /search
+Disallow: /api/
 
 # AI assistants and answer engines are welcome to read, index and cite this site.
 User-agent: GPTBot

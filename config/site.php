@@ -10,8 +10,8 @@
 */
 
 return [
-    'name'        => 'Sourav Dutta',
-    'title'       => 'Sourav Dutta — Full-Stack Engineer & Writer',
+    'name'        => 'Field Notes by Sourav Dutta',
+    'title'       => 'Field Notes by Sourav Dutta — Software Engineering & Web Design',
     'tagline'     => 'Full-stack engineer writing about systems, the web, and the craft of building software.',
     'description' => 'Practical essays, deep dives and field notes on software engineering, system design and the web — by Sourav Dutta, a full-stack developer.',
     'locale'      => 'en_US',

@@ -5,12 +5,13 @@
 @section('canonical', $post->canonical_url ?: url()->current())
 
 @php
-    $ogImage    = $post->og_image ?: $post->cover_image ?: url(config('site.og_image'));
+    $canonical  = $post->canonical_url ?: url()->current();
+    $ogImage    = url($post->og_image ?: $post->cover_image ?: config('site.og_image'));
     $ogImageAlt = $post->cover_image_alt ?? $post->title;
     $wordCount  = str_word_count(strip_tags($post->content));
-    $shareUrl   = urlencode(url()->current());
+    $shareUrl   = urlencode($canonical);
     $shareText  = urlencode($post->title);
-    $faviconUrl = asset('favicon.ico');
+    $portraitUrl = asset('images/sourav-dutta.webp');
     $authorEmail = strtolower(trim((string) config('mail.from.address')));
     $authorName = strtolower(trim((string) config('site.author.name')));
 @endphp
@@ -22,7 +23,7 @@
     <meta property="og:type" content="article">
     <meta property="og:title" content="{{ $post->og_title ?? $post->meta_title ?? $post->title }}">
     <meta property="og:description" content="{{ $post->og_description ?? $post->meta_description ?? $post->excerpt }}">
-    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:url" content="{{ $canonical }}">
     <meta property="og:image" content="{{ $ogImage }}">
     <meta property="og:image:alt" content="{{ $ogImageAlt }}">
     <meta property="article:published_time" content="{{ $post->published_at?->toIso8601String() }}">
@@ -43,15 +44,15 @@
     <x-json-ld :data="[
         '@context' => 'https://schema.org',
         '@type' => 'BlogPosting',
-        'headline' => $post->meta_title ?: $post->title,
+        'headline' => $post->title,
         'description' => $post->meta_description ?? $post->excerpt,
         'image' => $ogImage,
         'datePublished' => $post->published_at?->toIso8601String(),
         'dateModified' => $post->updated_at->toIso8601String(),
         'wordCount' => $wordCount,
         'timeRequired' => 'PT' . $post->readingTime() . 'M',
-        'url' => url()->current(),
-        'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => url()->current()],
+        'url' => $canonical,
+        'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $canonical],
         'inLanguage' => 'en',
         'commentCount' => $post->comments_count,
         'keywords' => $post->tags->pluck('name')->implode(', '),
@@ -74,19 +75,11 @@
 @endpush
 
 @section('content')
-<div class="mx-auto flex max-w-6xl justify-center gap-10">
-
-    {{-- ── TOC rail (desktop) ───────────────────────────────────────────────── --}}
-    <aside data-toc-wrap class="hidden xl:block w-52 shrink-0">
-        <div class="sticky top-28">
-            <p class="mb-3 font-mono text-[0.7rem] uppercase tracking-wider text-faint">On this page</p>
-            <nav data-toc aria-label="Table of contents"></nav>
-        </div>
+<div class="reader-layout">
+    <aside data-toc-wrap hidden class="reader-rail">
+        <div class="sticky top-24"><p class="eyebrow mb-4">On this page</p><nav data-toc aria-label="Table of contents"></nav></div>
     </aside>
-
-    {{-- ── Reading column ───────────────────────────────────────────────────── --}}
-    <div class="w-full min-w-0 max-w-2xl">
-
+    <div class="reader-column">
         {{-- Breadcrumb --}}
         <nav class="reveal mb-8 flex flex-wrap items-center gap-2 font-mono text-xs text-faint" aria-label="Breadcrumb">
             <a href="{{ route('blog.index') }}" class="transition-colors hover:text-ink">Home</a>
@@ -99,7 +92,7 @@
         </nav>
 
         {{-- Header --}}
-        <header class="reveal" style="animation-delay: 60ms">
+        <header class="reader-header">
             @if($post->tags->isNotEmpty())
                 <div class="mb-5 flex flex-wrap gap-2">
                     @foreach($post->tags as $tag)
@@ -119,8 +112,8 @@
             {{-- Byline --}}
             <div class="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-line py-4">
                 <div class="flex items-center gap-2.5">
-                    <img src="{{ $faviconUrl }}" alt="{{ config('site.author.name') }}"
-                         class="h-9 w-9 rounded-full border border-line bg-surface object-cover p-1">
+                    <img src="{{ $portraitUrl }}" alt="{{ config('site.author.name') }}"
+                         class="h-9 w-9 rounded-full border border-line bg-surface object-cover">
                     <div class="leading-tight">
                         <a href="{{ config('site.author.url') }}" class="text-sm font-medium text-ink hover:text-accent">{{ config('site.author.name') }}</a>
                         <p class="font-mono text-[0.68rem] uppercase tracking-wider text-faint">{{ config('site.author.job_title') }}</p>
@@ -147,6 +140,10 @@
             </figure>
         @endif
 
+        <details data-toc-wrap hidden class="reader-contents">
+            <summary>On this page</summary>
+            <nav data-toc aria-label="Article sections"></nav>
+        </details>
         {{-- Body --}}
         <article data-article class="prose dark:prose-invert mt-10 max-w-none">
             {!! $post->content !!}
@@ -213,7 +210,7 @@
                             $commentName = strtolower(trim((string) $comment->name));
                             $isAuthorReply = ($authorEmail !== '' && $commentEmail === $authorEmail) || ($authorName !== '' && $commentName === $authorName);
                             $commentAvatar = $isAuthorReply
-                                ? $faviconUrl
+                                ? $portraitUrl
                                 : 'https://www.gravatar.com/avatar/' . md5($commentEmail) . '?s=80&d=mp';
                         @endphp
                         <li class="rounded-xl border border-line bg-surface p-5">
@@ -288,10 +285,10 @@
     </div>
 
     {{-- ── Share rail (desktop) ─────────────────────────────────────────────── --}}
-    <aside class="hidden xl:block w-14 shrink-0">
+    <aside class="share-rail hidden xl:block">
         <div class="sticky top-28 flex flex-col items-center gap-2">
             <button type="button" data-like data-like-url="{{ route('blog.posts.like', $post) }}" data-liked="{{ $userLiked ? '1' : '0' }}"
-                    class="like-btn grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:text-ink pressable {{ $userLiked ? 'is-liked' : '' }}"
+                    class="like-btn grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:text-ink pressable {{ $userLiked ? 'is-liked' : '' }}"
                     aria-label="Like this post">
                 <x-icon name="heart" data-like-icon class="w-4 h-4 {{ $userLiked ? 'fill-current' : '' }}" />
             </button>
@@ -300,7 +297,7 @@
             <div class="my-1 h-px w-6 bg-line"></div>
 
             <button type="button" data-copy-link="{{ url()->current() }}"
-                    class="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:text-ink pressable"
+                    class="grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-line bg-surface text-muted transition-colors hover:text-ink pressable"
                     aria-label="Copy link">
                 <x-icon name="link" class="w-4 h-4" />
             </button>

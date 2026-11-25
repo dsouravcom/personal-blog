@@ -6,12 +6,12 @@
 
 @section('content')
 
-    <section class="max-w-2xl">
+    <section class="archive-heading">
         <h1 class="reveal text-3xl sm:text-4xl font-semibold tracking-tight text-ink">Search</h1>
         <form action="{{ route('blog.search') }}" method="GET" class="reveal mt-6 flex items-center gap-2" style="animation-delay: 60ms">
             <div class="relative flex-1">
                 <x-icon name="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-                <input type="text" name="q" value="{{ $q }}" autofocus placeholder="Search posts…"
+                <input aria-label="Search posts" type="search" name="q" value="{{ $q }}" autofocus placeholder="Search posts…"
                        class="w-full rounded-xl border border-line bg-surface py-3 pl-10 pr-4 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20">
             </div>
             <button type="submit" class="btn btn-primary pressable">Search</button>
@@ -32,7 +32,7 @@
             </p>
             <div class="divide-y divide-line border-t border-line">
                 @foreach ($posts as $post)
-                    <x-post-card :post="$post" :index="$loop->index" />
+                    <x-post-card :post="$post" heading="h2" />
                 @endforeach
             </div>
             <div class="mt-10">

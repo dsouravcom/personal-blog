@@ -37,7 +37,7 @@
                 </thead>
                 <tbody class="divide-y divide-[#1c1a17] text-sm">
                     @foreach ($posts as $post)
-                        <tr class="group transition-colors hover:bg-white/[0.02]">
+                        <tr class="group transition-colors hover:bg-white/2">
                             <td class="px-6 py-4">
                                 <div class="flex items-start gap-3">
                                     <span class="mt-0.5 font-mono text-xs text-zinc-600">#{{ str_pad($post->id, 2, '0', STR_PAD_LEFT) }}</span>

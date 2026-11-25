@@ -1,18 +1,23 @@
 @extends('layouts.app')
 
-@section('title', '#' . $tag->name . ' — ' . config('site.name'))
+@php $pageUrl = $posts->currentPage() > 1 ? $posts->url($posts->currentPage()) : url()->current(); @endphp
+@section('canonical', $pageUrl)
+@section('title', '#' . $tag->name . ' — ' . config('site.name') . ($posts->currentPage() > 1 ? ' · Page ' . $posts->currentPage() : ''))
 @section('description', 'Articles tagged “' . $tag->name . '” — ' . $posts->total() . ' ' . Str::plural('post', $posts->total()) . ' on software engineering by ' . config('site.author.name') . '.')
 
 @push('head')
     <meta property="og:type" content="website">
     <meta property="og:title" content="#{{ $tag->name }} — {{ config('site.name') }}">
-    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:description" content="@yield('description')">
+    <meta property="og:image" content="{{ url(config('site.og_image')) }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:url" content="{{ $pageUrl }}">
 
     <x-json-ld :data="[
         '@context' => 'https://schema.org',
         '@type' => 'CollectionPage',
         'name' => '#' . $tag->name,
-        'url' => url()->current(),
+        'url' => $pageUrl,
         'isPartOf' => ['@id' => url('/') . '#website'],
         'about' => $tag->name,
     ]" />
@@ -29,11 +34,11 @@
 @section('content')
 
     {{-- Header --}}
-    <section class="max-w-2xl">
+    <section class="archive-heading">
         <nav class="reveal flex items-center gap-2 font-mono text-xs text-faint" aria-label="Breadcrumb">
             <a href="{{ route('blog.index') }}" class="transition-colors hover:text-ink">Home</a>
             <x-icon name="chevron-right" class="w-3 h-3" />
-            <span class="text-muted">Topics</span>
+            <span class="text-muted">{{ $tag->name }}</span>
         </nav>
         <h1 class="reveal mt-4 text-4xl sm:text-5xl font-semibold tracking-tight text-ink" style="animation-delay: 60ms">
             <span class="text-accent">#</span>{{ $tag->name }}
@@ -55,7 +60,7 @@
         @else
             <div class="divide-y divide-line border-t border-line">
                 @foreach ($posts as $post)
-                    <x-post-card :post="$post" :index="$loop->index" :activeTag="$tag" />
+                    <x-post-card :post="$post" heading="h2" :activeTag="$tag" />
                 @endforeach
             </div>
             <div class="mt-10">

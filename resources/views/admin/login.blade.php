@@ -23,7 +23,7 @@
 
     <div class="pointer-events-none absolute inset-0" aria-hidden="true">
         <div class="grain absolute inset-0 opacity-[0.04] mix-blend-screen"></div>
-        <div class="absolute -top-40 left-1/2 h-[32rem] w-[32rem] -translate-x-1/2 rounded-full bg-amber-500/10 blur-[120px]"></div>
+        <div class="absolute -top-40 left-1/2 h-128 w-lg -translate-x-1/2 rounded-full bg-amber-500/10 blur-[120px]"></div>
     </div>
 
     <div class="relative w-full max-w-sm">

@@ -56,6 +56,9 @@ function initMenu() {
     const toggle = $('[data-menu-toggle]');
     const panel = $('[data-menu-panel]');
     if (!toggle || !panel) return;
+    panel.addEventListener('click', (e) => {
+        if (e.target.closest('a')) { panel.classList.add('hidden'); toggle.setAttribute('aria-expanded', 'false'); }
+    });
     toggle.addEventListener('click', () => {
         const open = panel.classList.toggle('hidden');
         toggle.setAttribute('aria-expanded', String(!open));
@@ -87,9 +90,10 @@ function initReadingProgress() {
     if (!bar) return;
     let ticking = false;
     const update = () => {
-        const doc = document.documentElement;
-        const max = doc.scrollHeight - doc.clientHeight;
-        const pct = max > 0 ? (window.scrollY / max) * 100 : 0;
+        const article = $('[data-article]');
+        if (!article) return;
+        const end = article.getBoundingClientRect().bottom + window.scrollY - innerHeight;
+        const pct = Math.min(100, 100 * window.scrollY / Math.max(1, end));
         bar.style.width = pct + '%';
         ticking = false;
     };
@@ -170,44 +174,33 @@ function initTOC() {
     });
 
     // Build the sidebar TOC only when there are enough H2/H3 sections.
-    const toc = $('[data-toc]');
-    if (!toc) return;
     const tocHeadings = headings.filter((h) => h.tagName === 'H2' || h.tagName === 'H3');
-    if (tocHeadings.length < 2) {
+    if (tocHeadings.length < 2) return;
+    $$('[data-toc]').forEach((toc) => {
         const wrap = toc.closest('[data-toc-wrap]');
-        if (wrap) wrap.classList.add('hidden');
-        return;
-    }
-
-    const list = document.createElement('ul');
-    list.className = 'space-y-1';
-    tocHeadings.forEach((h) => {
-        const li = document.createElement('li');
-        const a = document.createElement('a');
-        a.href = `#${h.id}`;
-        a.textContent = h.dataset.tocTitle;
-        a.dataset.tocLink = h.id;
-        a.className =
-            'block border-l-2 border-transparent py-1 text-sm text-muted transition-colors duration-200 hover:text-ink ' +
-            (h.tagName === 'H3' ? 'pl-6' : 'pl-3');
-        a.addEventListener('click', (e) => {
-            e.preventDefault();
-            document.getElementById(h.id).scrollIntoView({ behavior: 'smooth', block: 'start' });
-            history.replaceState(null, '', `#${h.id}`);
+        wrap.hidden = false;
+        const list = document.createElement('ol');
+        tocHeadings.forEach((h) => {
+            const li = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = '#' + encodeURIComponent(h.id);
+            link.textContent = h.dataset.tocTitle;
+            link.dataset.tocLink = h.id;
+            if (h.tagName === 'H3') link.classList.add('subsection');
+            link.addEventListener('click', () => {
+                if (wrap instanceof HTMLDetailsElement) wrap.open = false;
+            });
+            li.append(link);
+            list.append(li);
         });
-        li.appendChild(a);
-        list.appendChild(li);
+        toc.append(list);
     });
-    toc.innerHTML = '';
-    toc.appendChild(list);
-
-    const links = $$('[data-toc-link]', toc);
+    const links = $$('[data-toc-link]');
     const setActive = (id) => {
         links.forEach((l) => {
             const on = l.dataset.tocLink === id;
-            l.classList.toggle('!text-ink', on);
-            l.classList.toggle('!border-accent', on);
-            l.classList.toggle('font-medium', on);
+            if (on) l.setAttribute('aria-current', 'location');
+            else l.removeAttribute('aria-current');
         });
     };
     const observer = new IntersectionObserver((entries) => {
@@ -242,6 +235,7 @@ function initLightbox() {
         const b = box; box = null;
         b.classList.remove('open');
         document.body.style.overflow = '';
+        opener?.focus();
         setTimeout(() => b.remove(), 220);
     };
     const open = (src, alt) => {
@@ -366,7 +360,10 @@ function initCommandPalette() {
     let debounce;
     let cache = new Map();
 
-    const openPalette = () => {
+    let opener;
+    const openPalette = (event) => {
+        event?.preventDefault();
+        opener = document.activeElement;
         if (open) return;
         open = true;
         palette.classList.remove('hidden');
@@ -386,6 +383,7 @@ function initCommandPalette() {
         backdrop.classList.remove('opacity-100');
         card.classList.add('opacity-0', 'scale-95');
         document.body.style.overflow = '';
+        opener?.focus();
         setTimeout(() => palette.classList.add('hidden'), 200);
     };
 
