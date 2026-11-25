@@ -18,7 +18,7 @@ class SubscriptionConfirmed extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'You\'re subscribed to ' . config('app.name') . '!',
+            subject: 'Welcome to ' . config('site.name'),
         );
     }
 

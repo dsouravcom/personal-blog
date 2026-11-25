@@ -27,7 +27,7 @@ class AdminLoginOtp extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Your Admin Login OTP',
+            subject: 'Your Field Notes admin sign-in code',
         );
     }
 

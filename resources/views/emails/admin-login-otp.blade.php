@@ -1,48 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Admin Login OTP</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@extends('emails.layout', [
+    'heading' => 'Your sign-in code',
+    'label' => 'Admin sign-in',
+    'preview' => 'Use this code to finish signing in to the Field Notes dashboard.',
+])
 
-        body {
-            font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background-color: #f4f4f5;
-            padding: 40px;
-            color: #18181b;
-        }
-        code, .code {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-        }
-        .container {
-            max-width: 400px;
-            margin: 0 auto;
-            background: #ffffff;
-            border: 1px solid #e4e4e7;
-            padding: 24px;
-            border-radius: 8px;
-            text-align: center;
-        }
-        .code {
-            font-size: 32px;
-            font-weight: 700;
-            letter-spacing: 4px;
-            margin: 24px 0;
-            color: #000;
-        }
-        p {
-            color: #71717a;
-            font-size: 14px;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <p>Login Attempt Detected</p>
-        <div class="code">{{ $otp }}</div>
-        <p>This code will be valid for 5 minutes.</p>
-    </div>
-</body>
-</html>
+@section('body')
+    <p style="margin:0 0 16px; color:#363a30; font:16px/24px Arial,Helvetica,sans-serif;">Enter this code on the admin sign-in screen.</p>
+    <p style="margin:0 0 16px; border-left:4px solid #ff643b; background-color:#eae7db; padding:14px 18px; color:#20231d; font:bold 32px/40px 'Courier New',monospace; letter-spacing:4px;">{{ $otp }}</p>
+    <p style="margin:0; color:#53574d; font:15px/22px Arial,Helvetica,sans-serif;">The code expires in 5 minutes.</p>
+@endsection

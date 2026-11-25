@@ -23,7 +23,7 @@ class NewPostPublished extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '📝 New Post: ' . $this->post->title,
+            subject: 'Field Notes — ' . $this->post->title,
             replyTo: [
                 new Address('hi@sourav.dev', 'Sourav'),
             ]
