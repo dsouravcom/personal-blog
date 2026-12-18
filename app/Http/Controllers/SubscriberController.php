@@ -51,7 +51,10 @@ class SubscriberController extends Controller
             return back()->with('subscribed', 'You are already subscribed!');
         }
 
-        $subscriber = Subscriber::create(['email' => $request->email]);
+        $subscriber = Subscriber::create([
+            'email' => $request->email,
+            'unsubscribed_at' => null,
+        ]);
 
         // Send confirmation email via SMTP
         try {
@@ -64,19 +67,22 @@ class SubscriberController extends Controller
         return back()->with('subscribed', 'You have successfully subscribed!');
     }
 
-    /**
-     * Unsubscribe the user from the newsletter.
-     * This route should be signed to prevent unauthorized unsubscriptions.
-     */
-    public function destroy(Request $request, Subscriber $subscriber)
+    public function showUnsubscribe(Subscriber $subscriber)
     {
-        if (! $request->hasValidSignature()) {
-            abort(403, 'Invalid or expired unsubscribe link.');
+        if ($subscriber->unsubscribed_at) {
+            return view('blog.unsubscribed', ['email' => $subscriber->email]);
         }
 
-        $subscriber->update(['unsubscribed_at' => now()]);
+        return view('blog.unsubscribe');
+    }
 
-        return view('blog.unsubscribed', ['email' => $subscriber->email]);
+    public function destroy(Request $request, Subscriber $subscriber)
+    {
+        Subscriber::active()->whereKey($subscriber->getKey())->update([
+            'unsubscribed_at' => now(),
+        ]);
+
+        return redirect()->to($request->fullUrl(), 303);
     }
 
     /**

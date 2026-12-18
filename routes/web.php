@@ -27,10 +27,13 @@ Route::post('/subscribe', [SubscriberController::class, 'store'])
     ->name('blog.subscribe')
     ->middleware('throttle:write.subscribe');
 
-// Use the 'signed' middleware to ensure valid signature
-Route::get('/unsubscribe/{subscriber}', [SubscriberController::class, 'destroy'])
-    ->name('blog.unsubscribe')
-    ->middleware(['signed', 'throttle:6,1']); // Low, since it's a one-time action
+// Email link previews may make GET or HEAD requests to the signed URL.
+Route::middleware(['signed', 'throttle:6,1'])->group(function () {
+    Route::get('/unsubscribe/{subscriber}', [SubscriberController::class, 'showUnsubscribe'])
+        ->name('blog.unsubscribe');
+    Route::post('/unsubscribe/{subscriber}', [SubscriberController::class, 'destroy'])
+        ->name('blog.unsubscribe.confirm');
+});
 
 // Comments (throttled: 3 per minute per IP)
 Route::post('/posts/{post}/comments', [CommentController::class, 'store'])
