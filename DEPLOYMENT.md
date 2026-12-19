@@ -96,6 +96,18 @@ Click **Deploy**. Railway runs the `Procfile` which:
 
 Every `git push origin main` after this triggers a new deploy automatically.
 
+Create two background worker services from the same repository in your Railway project, using the following start commands. Give both services the same `APP_KEY`, `APP_URL`, database, queue, and mail configuration as the web service.
+
+```bash
+# General email worker
+php artisan queue:work database --queue=high,default --sleep=3 --tries=3
+
+# Dedicated admin OTP worker
+php artisan queue:work database --queue=high --sleep=1 --tries=3
+```
+
+Deploy the web service and run its migrations before starting the workers. Redeploy both worker services after updating the application code.
+
 ---
 
 ### Step 6 — Custom domain
@@ -257,9 +269,9 @@ sudo systemctl status caddy
 
 ---
 
-### Step 10 — Set up the queue worker with Supervisor
+### Step 10 — Set up the queue workers with Supervisor
 
-The app uses `QUEUE_CONNECTION=database`. Without a running queue worker, notification emails will never send. Supervisor keeps the worker alive permanently and restarts it if it crashes.
+The app uses `QUEUE_CONNECTION=database`. Supervisor runs the general email worker and a dedicated admin OTP worker. The general worker checks the `high` queue first, and the dedicated worker checks it every second so newsletter mail cannot hold up OTP delivery.
 
 #### Install Supervisor
 
@@ -280,7 +292,7 @@ Paste this content:
 ```ini
 [program:personal-blog-worker]
 process_name=%(program_name)s_%(process_num)02d
-command=php /var/www/personal-blog/artisan queue:work database --sleep=3 --tries=3 --max-time=3600
+command=php /var/www/personal-blog/artisan queue:work database --queue=high,default --sleep=3 --tries=3 --max-time=3600
 directory=/var/www/personal-blog
 autostart=true
 autorestart=true
@@ -291,6 +303,20 @@ numprocs=1
 redirect_stderr=true
 stdout_logfile=/var/www/personal-blog/storage/logs/worker.log
 stopwaitsecs=3600
+
+[program:personal-blog-otp-worker]
+process_name=%(program_name)s_%(process_num)02d
+command=php /var/www/personal-blog/artisan queue:work database --queue=high --sleep=1 --tries=3 --max-time=3600
+directory=/var/www/personal-blog
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+user=www-data
+numprocs=1
+redirect_stderr=true
+stdout_logfile=/var/www/personal-blog/storage/logs/otp-worker.log
+stopwaitsecs=3600
 ```
 
 #### Load and start the worker
@@ -298,7 +324,7 @@ stopwaitsecs=3600
 ```bash
 sudo supervisorctl reread
 sudo supervisorctl update
-sudo supervisorctl start personal-blog-worker:*
+sudo supervisorctl start personal-blog-worker:* personal-blog-otp-worker:*
 
 # Verify it is running
 sudo supervisorctl status
@@ -308,14 +334,15 @@ Expected output:
 
 ```
 personal-blog-worker:personal-blog-worker_00   RUNNING   pid 12345, uptime 0:00:05
+personal-blog-otp-worker:personal-blog-otp-worker_00   RUNNING   pid 12346, uptime 0:00:05
 ```
 
 #### Useful Supervisor commands
 
 ```bash
 sudo supervisorctl status                          # check all workers
-sudo supervisorctl restart personal-blog-worker:* # restart after code deploy
-sudo supervisorctl stop personal-blog-worker:*    # stop worker
+sudo supervisorctl restart personal-blog-worker:* personal-blog-otp-worker:* # restart after code deploy
+sudo supervisorctl stop personal-blog-worker:* personal-blog-otp-worker:*    # stop workers
 sudo supervisorctl tail personal-blog-worker:personal-blog-worker_00 # live logs
 ```
 
@@ -330,6 +357,7 @@ curl -I https://blog.sourav.dev
 
 # Check queue worker is processing jobs
 tail -f /var/www/personal-blog/storage/logs/worker.log
+tail -f /var/www/personal-blog/storage/logs/otp-worker.log
 
 # Check application logs for errors
 tail -f /var/www/personal-blog/storage/logs/laravel.log
@@ -366,8 +394,8 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-# 5. Restart the queue worker so it picks up new code
-sudo supervisorctl restart personal-blog-worker:*
+# 5. Restart both queue workers so they pick up new code
+sudo supervisorctl restart personal-blog-worker:* personal-blog-otp-worker:*
 ```
 
 ---
@@ -384,7 +412,7 @@ sudo supervisorctl restart personal-blog-worker:*
 - [ ] R2 bucket has **Public Access** enabled in Cloudflare dashboard
 - [ ] `assets.sourav.dev` custom domain is pointed to R2 bucket in Cloudflare
 - [ ] `storage/` symlink exists in `public/`: `ls -la public/storage`
-- [ ] Queue worker is running: `sudo supervisorctl status`
+- [ ] General and admin OTP queue workers are running: `sudo supervisorctl status`
 - [ ] Caddy is serving HTTPS: `curl -I https://blog.sourav.dev`
 - [ ] File permissions set correctly on `storage/` and `bootstrap/cache/`
 

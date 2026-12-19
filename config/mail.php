@@ -16,6 +16,8 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    'admin_otp_email' => env('ADMIN_OTP_EMAIL'),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

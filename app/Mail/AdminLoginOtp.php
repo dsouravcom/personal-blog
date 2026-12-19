@@ -2,23 +2,31 @@
 
 namespace App\Mail;
 
+use DateTimeInterface;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class AdminLoginOtp extends Mailable
+class AdminLoginOtp extends Mailable implements ShouldBeEncrypted
 {
     use Queueable, SerializesModels;
+
+    public int $backoff = 10;
 
     /**
      * Create a new message instance.
      */
-    public function __construct(public string $otp)
+    public function __construct(public string $otp, private DateTimeInterface $expiresAt)
     {
-        //
+        $this->onQueue('high');
+    }
+
+    public function retryUntil(): DateTimeInterface
+    {
+        return $this->expiresAt;
     }
 
     /**

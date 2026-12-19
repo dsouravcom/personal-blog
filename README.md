@@ -129,24 +129,32 @@ php artisan db:seed
 ### 4. Build frontend assets
 
 ```bash
-npm run dev      # development with HMR
+npm run dev      # application, queue workers and frontend development with HMR
 npm run build    # production build
 ```
 
 ### 5. Start the application
 
+If you built the frontend assets, you can start the PHP server separately.
+
 ```bash
 php artisan serve
 ```
 
-### 6. Queue worker & scheduler (required for email notifications)
+### 6. Queue workers & scheduler (required for email delivery)
 
-On your hosting panel, configure:
+`npm run dev` and `composer run dev` start both queue workers locally. On your hosting panel, configure two persistent processes.
 
-**Queue worker command:**
+**General email worker**
 
 ```
-php artisan queue:work --sleep=3 --tries=3
+php artisan queue:work database --queue=high,default --sleep=3 --tries=3
+```
+
+**Dedicated admin OTP worker**
+
+```
+php artisan queue:work database --queue=high --sleep=1 --tries=3
 ```
 
 **Cron job (Laravel scheduler):**
@@ -159,7 +167,7 @@ php artisan queue:work --sleep=3 --tries=3
 
 ```bash
 # Check pending jobs in the DB
-php artisan queue:monitor
+php artisan queue:monitor database:high,database:default
 
 # Or inspect directly
 php artisan tinker --execute="echo DB::table('jobs')->count() . ' pending jobs';"
@@ -171,7 +179,7 @@ php artisan tinker --execute="echo DB::table('jobs')->count() . ' pending jobs';
 php artisan schedule:list
 ```
 
-> Without the queue worker, post-publish email notifications will sit in the `jobs` table and never send.
+The general worker prioritizes the `high` queue, while the dedicated OTP worker checks it every second. Subscription confirmation and post-publish emails use the `default` queue.
 
 ---
 
@@ -196,6 +204,8 @@ Migrations run in this order — all columns are defined consistently so there a
 ---
 
 ## Email Notification System
+
+New subscriptions and resubscriptions require a usable MX record for the email domain. Subscription confirmation emails and administrator sign-in codes are queued. The admin OTP job is encrypted and stops retrying when the five-minute code expires.
 
 When a post is **first published** (either on create or when toggled from draft to published), the `SendPostPublishedNotifications` job is dispatched. It:
 
@@ -237,7 +247,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for full step-by-step instructions for both:
 - [ ] `APP_URL` matches your domain
 - [ ] `php artisan migrate --force` runs cleanly
 - [ ] R2 bucket exists and has Public Access enabled
-- [ ] Queue worker is configured in hosting panel (or Railway worker process)
+- [ ] General and dedicated OTP queue workers are running
 - [ ] Cron job is set up: `* * * * * php artisan schedule:run`
 - [ ] Storage permissions: `chown -R www-data:www-data storage bootstrap/cache`
 

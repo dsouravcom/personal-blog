@@ -40,23 +40,33 @@ class AuthController extends Controller
 
         // Validate credentials but DO NOT complete login yet — enforce OTP next
         if (Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
+            $user = Auth::user();
             Auth::logout(); // Log out immediately; user must pass OTP
             RateLimiter::clear($throttleKey);
 
-            $user = \App\Models\User::where('email', $request->email)->first();
-
             // Cryptographically secure random 6-digit OTP
             $otp = random_int(100000, 999999);
+            $expiresAt = now()->addMinutes(5);
 
             session([
                 'admin_otp'            => $otp,
                 'admin_otp_user_id'    => $user->id,
-                'admin_otp_expires_at' => now()->addMinutes(5),
+                'admin_otp_expires_at' => $expiresAt,
                 'admin_otp_attempts'   => 0,
             ]);
 
-            $recipient = env('ADMIN_OTP_EMAIL', $user->email);
-            Mail::to($recipient)->send(new AdminLoginOtp((string) $otp));
+            $recipient = config('mail.admin_otp_email') ?: $user->email;
+
+            try {
+                Mail::to($recipient)->queue(new AdminLoginOtp((string) $otp, $expiresAt));
+            } catch (\Exception $e) {
+                session()->forget(['admin_otp', 'admin_otp_user_id', 'admin_otp_expires_at', 'admin_otp_attempts']);
+                Log::error('Admin OTP could not be queued', ['exception' => $e]);
+
+                return back()->withErrors([
+                    'email' => 'We could not send your sign-in code. Please try again.',
+                ])->onlyInput('email');
+            }
 
             return redirect()->route('admin.otp');
         }

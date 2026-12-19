@@ -4,7 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "concurrently --kill-others \"php artisan serve\" \"vite\""
+        "dev": "concurrently --kill-others --names web,queue,otp,vite \"php artisan serve\" \"php artisan queue:work --queue=high,default --sleep=3 --tries=3\" \"php artisan queue:work --queue=high --sleep=1 --tries=3\" \"vite\""
     },
     "devDependencies": {
         "@tailwindcss/typography": "^0.5.19",
